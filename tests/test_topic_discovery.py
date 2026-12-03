@@ -64,9 +64,20 @@ def test_init_reads_env_vars_and_rejects_missing_key_or_bad_network(monkeypatch)
     AlloraTopicDiscovery()
     assert created == [("forge_sk_from_env", {"network": _StubNetwork.MAINNET})]
 
+    monkeypatch.setenv("ALLORA_API_KEY", "   ")
+    with pytest.raises(ValueError, match="ALLORA_API_KEY is required"):
+        AlloraTopicDiscovery()
+
     monkeypatch.delenv("ALLORA_API_KEY")
     with pytest.raises(ValueError, match="ALLORA_API_KEY is required"):
         AlloraTopicDiscovery()
+
+    with pytest.raises(ValueError, match="ALLORA_API_KEY is required"):
+        AlloraTopicDiscovery(api_key="   ", network="testnet")
+
+    created.clear()
+    AlloraTopicDiscovery(api_key="  forge_sk_padded  ", network="testnet")
+    assert created == [("forge_sk_padded", {"network": _StubNetwork.TESTNET})]
 
     with pytest.raises(ValueError, match="Unsupported network"):
         AlloraTopicDiscovery(api_key="forge_sk_abc", network="devnet")
@@ -140,6 +151,12 @@ def test_real_sdk_160_api_client_contract():
     api_client = pytest.importorskip("allora_sdk.api_client")
     assert not hasattr(api_client, "ChainID")
     assert hasattr(api_client, "Network")
+
+    with pytest.raises(ValueError, match="forge_sk_"):
+        AlloraTopicDiscovery(api_key="UP-legacy-key", network="testnet")
+
+    with pytest.raises(ValueError, match="ALLORA_API_KEY is required"):
+        AlloraTopicDiscovery(api_key="   ", network="testnet")
 
     client = api_client.AlloraAPIClient(
         api_key="forge_sk_test",
