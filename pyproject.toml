@@ -26,7 +26,7 @@ dependencies = [
     "pytz",
     "numba",
     "scipy",
-    "allora-sdk==1.6.0",
+    "allora-sdk==1.7.0",
     "cloudpickle",
     "websocket-client",
 ]

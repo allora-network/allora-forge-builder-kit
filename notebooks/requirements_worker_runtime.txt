@@ -1,5 +1,5 @@
 ./allora-forge-builder-kit-local.tar.gz
-allora-sdk==1.6.0
+allora-sdk==1.7.0
 cloudpickle
 numpy
 pandas
