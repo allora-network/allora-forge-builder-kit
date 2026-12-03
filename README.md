@@ -5,7 +5,7 @@
 Build, evaluate, and deploy ML inference workers on the [Allora Network](https://allora.network).
 
 > [!IMPORTANT]
-> **SDK v10 — testnet and mainnet.** Both networks have completed the emissions v9 → v10 chain upgrade. This repository pins `allora-sdk==1.4.0rc4` for scalar and labeled multi-output submissions.
+> **SDK v10 — testnet and mainnet.** Both networks have completed the emissions v9 → v10 chain upgrade. This repository pins `allora-sdk==1.6.0` for scalar and labeled multi-output submissions.
 >
 > ```bash
 > pip install "allora-forge-builder-kit @ git+https://github.com/allora-network/allora-forge-builder-kit.git@main"
@@ -145,7 +145,7 @@ The tables are a repository reference. For current network metadata, see
 
 ### 1. Set up the environment
 
-Use Python 3.10 or newer. The repository pins `allora-sdk==1.4.0rc4`, including
+Use Python 3.10 or newer. The repository pins `allora-sdk==1.6.0`, including
 support for labeled multi-output submissions.
 
 ```bash

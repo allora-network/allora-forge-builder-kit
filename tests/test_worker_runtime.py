@@ -1,8 +1,9 @@
+from types import SimpleNamespace
+
 import pytest
 
 from allora_forge_builder_kit import worker_runtime
 from allora_forge_builder_kit.worker_runtime import (
-    _TESTNET_FAUCET_URL,
     _annotated_context_shape,
     _ArtifactCaller,
     _build_network,
@@ -18,20 +19,40 @@ class _FakeCtx:
         self.nonce = nonce
 
 
-def test_build_network_testnet_overrides_faucet_url():
+def test_build_network_testnet_uses_forge_faucet():
+    from allora_sdk.rpc_client.config import DEFAULT_FORGE_URL
+
     cfg = _build_network("testnet", no_faucet=False)
-    assert cfg.faucet_url == _TESTNET_FAUCET_URL
+    assert cfg.faucet_url is None
+    assert cfg.forge_url == DEFAULT_FORGE_URL
 
 
-def test_build_network_mainnet_does_not_set_faucet_url():
+def test_build_network_mainnet_does_not_set_faucet_or_forge_url():
     cfg = _build_network("mainnet", no_faucet=False)
-    assert cfg.faucet_url != _TESTNET_FAUCET_URL
+    assert cfg.faucet_url is None
+    assert cfg.forge_url is None
 
 
-def test_build_network_no_faucet_clears_url():
+def test_build_network_no_faucet_clears_faucet_and_forge_url():
     for network in ("testnet", "mainnet"):
         cfg = _build_network(network, no_faucet=True)
         assert cfg.faucet_url is None
+        assert cfg.forge_url is None
+
+
+def test_build_network_no_faucet_clears_both_urls_when_preset(monkeypatch):
+    fake_testnet = SimpleNamespace(faucet_url="https://old.example", forge_url="https://forge.example")
+    fake_mainnet = SimpleNamespace(faucet_url="https://old.example", forge_url="https://forge.example")
+    monkeypatch.setattr(
+        worker_runtime,
+        "AlloraNetworkConfig",
+        SimpleNamespace(testnet=lambda: fake_testnet, mainnet=lambda: fake_mainnet),
+    )
+
+    for network in ("testnet", "mainnet"):
+        cfg = _build_network(network, no_faucet=True)
+        assert cfg.faucet_url is None
+        assert cfg.forge_url is None
 
 
 class _FakeWalletConfig:
