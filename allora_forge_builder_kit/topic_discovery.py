@@ -14,6 +14,8 @@ Requires:
     pip install allora_sdk
 """
 
+from __future__ import annotations
+
 import asyncio
 import os
 from dataclasses import dataclass
@@ -54,7 +56,7 @@ class AlloraTopicDiscovery:
 
     Example::
 
-        discovery = AlloraTopicDiscovery(api_key="UP-...")
+        discovery = AlloraTopicDiscovery(api_key="forge_sk_...")
         topics = discovery.get_all_topics()
         for t in topics:
             print(t.topic_id, t.metadata)
@@ -63,17 +65,41 @@ class AlloraTopicDiscovery:
         print(topic.epoch_length)
     """
 
-    def __init__(self, api_key: Optional[str] = None, network: str | None = None):
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        network: str | None = None,
+        base_url: Optional[str] = None,
+    ):
         try:
-            from allora_sdk.api_client import AlloraAPIClient, ChainID
+            from allora_sdk.api_client import AlloraAPIClient, Network
         except ImportError:
             raise ImportError(
                 "allora_sdk is required for topic discovery.  "
                 "Install it with:  pip install allora_sdk"
             )
-        effective_network = network if network is not None else os.environ.get("ALLORA_NETWORK", "testnet")
-        chain_id = ChainID.MAINNET if effective_network.lower() == "mainnet" else ChainID.TESTNET
-        self._client = AlloraAPIClient(chain_id=chain_id, api_key=api_key)
+        effective_key = (
+            api_key if api_key is not None else os.environ.get("ALLORA_API_KEY", "").strip()
+        )
+        if not effective_key:
+            raise ValueError(
+                "ALLORA_API_KEY is required for topic discovery (expected a forge_sk_... key). "
+                "Pass api_key=... or set ALLORA_API_KEY."
+            )
+        effective_network = (
+            network if network is not None else os.environ.get("ALLORA_NETWORK", "testnet")
+        ).strip().lower()
+        try:
+            net = Network(effective_network)
+        except ValueError as exc:
+            raise ValueError(
+                f"Unsupported network {effective_network!r} (expected testnet|mainnet|offchain)"
+            ) from exc
+
+        client_kwargs: Dict[str, Any] = {"network": net}
+        if base_url is not None:
+            client_kwargs["base_url"] = base_url
+        self._client = AlloraAPIClient(api_key=effective_key, **client_kwargs)
         self._topics_cache: Optional[List[TopicInfo]] = None
 
     # ------------------------------------------------------------------
@@ -121,14 +147,13 @@ class AlloraTopicDiscovery:
 
     async def _async_get_inference(self, topic_id: int) -> Optional[Dict[str, Any]]:
         try:
-            result = await self._client.get_inference_by_topic_id(topic_id)
+            result = await self._client.get_network_inference(topic_id)
+            normalized = getattr(result, "network_inference_normalized", None)
+            if normalized == "":
+                normalized = None
             return {
                 "topic_id": topic_id,
-                "network_inference": getattr(
-                    getattr(result, "inference_data", None),
-                    "network_inference_normalized",
-                    None,
-                ),
+                "network_inference": normalized,
                 "raw": result,
             }
         except Exception as e:
@@ -138,9 +163,14 @@ class AlloraTopicDiscovery:
     @staticmethod
     def _parse_topic(raw: Any) -> TopicInfo:
         """Extract a TopicInfo from the SDK topic object."""
-        raw_dict = raw.__dict__ if hasattr(raw, "__dict__") else {}
+        if hasattr(raw, "model_dump"):
+            raw_dict = raw.model_dump()
+        elif hasattr(raw, "__dict__"):
+            raw_dict = dict(raw.__dict__)
+        else:
+            raw_dict = {}
         return TopicInfo(
-            topic_id=getattr(raw, "topic_id", getattr(raw, "id", 0)),
+            topic_id=getattr(raw, "id", getattr(raw, "topic_id", 0)),
             metadata=getattr(raw, "metadata", ""),
             epoch_length=getattr(raw, "epoch_length", 0),
             ground_truth_lag=getattr(raw, "ground_truth_lag", 0),
