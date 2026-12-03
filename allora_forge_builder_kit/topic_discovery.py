@@ -79,8 +79,8 @@ class AlloraTopicDiscovery:
                 "Install it with:  pip install allora_sdk"
             )
         effective_key = (
-            api_key if api_key is not None else os.environ.get("ALLORA_API_KEY", "").strip()
-        )
+            api_key if api_key is not None else os.environ.get("ALLORA_API_KEY", "")
+        ).strip()
         if not effective_key:
             raise ValueError(
                 "ALLORA_API_KEY is required for topic discovery (expected a forge_sk_... key). "
