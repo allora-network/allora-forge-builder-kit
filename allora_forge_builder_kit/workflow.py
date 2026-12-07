@@ -565,6 +565,10 @@ class AlloraMLWorkflow:
         use only candles inside that interval. Missing minute coverage leaves all
         target columns null. Minute ties resolve down first.
 
+        Anchor on the close of the minute immediately before prediction time T.
+        Evaluate only minutes opening in [T, T + horizon); the anchor candle's
+        high/low is past information and is never part of the target outcome.
+
         This is a general native-bar target builder. Forge topics 87-89 use
         interval='1h', target_bars=24, and barrier_multiplier=0.25; other
         configurations define different targets and must not be submitted there.
@@ -629,24 +633,26 @@ class AlloraMLWorkflow:
         unresolved_history = unresolved_future = 0
         for opening in df['open_time'].to_list():
             t = pd.Timestamp(opening) + width
-            end = t + horizon - pd.Timedelta(minutes=1)
+            end = t + horizon
             rec: dict[str, object] = dict(target_down=None, target_neutral=None, target_up=None,
                        tb_prediction_time=t, tb_resolution_time=end,
                        tb_atr=None, tb_base=None, tb_upper=None, tb_lower=None,
                        tb_exit_time=None, tb_exit_price=None, tb_exit_reason=None)
             a = atr.get(pd.Timestamp(opening), np.nan)
-            start_i = int((t - pd.Timedelta(minutes=1) - first) / pd.Timedelta(minutes=1))
+            start_i = int((t - first) / pd.Timedelta(minutes=1))
+            anchor_i = start_i - 1
             end_i = start_i + h * minutes_per_bar
             if not np.isfinite(a):
                 unresolved_history += 1
                 records.append(rec)
                 continue
-            if (start_i < 0 or end_i > len(raw)
+            if (anchor_i < 0 or end_i > len(raw)
+                    or not valid.iloc[anchor_i]
                     or bad_prefix[end_i] != bad_prefix[start_i]):
                 unresolved_future += 1
                 records.append(rec)
                 continue
-            base = closes[start_i]
+            base = closes[anchor_i]
             upper, lower = base * np.exp(barrier_multiplier * a), base * np.exp(-barrier_multiplier * a)
             down = lows[start_i:end_i] <= lower
             up = highs[start_i:end_i] >= upper
