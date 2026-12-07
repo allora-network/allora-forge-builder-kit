@@ -322,8 +322,13 @@ averaging interval first, so the initial ranges are partial.
 
 With base price P equal to the minute close at `T − 1m`, upper and lower
 barriers are `P × exp(0.25 × ATR)` and `P × exp(−0.25 × ATR)`.
-Test minute high/low candles in `[T − 1m, T + 24h − 1m)` chronologically:
+Test minute high/low candles in `[T, T + 24h)` chronologically:
 first lower touch → down; first upper touch → up; no touch → neutral.
+The anchor candle's high/low is already known at T and is excluded. For example,
+a 15:00 forecast anchors on the 14:59 candle's close and first evaluates the
+15:00 candle, observable at 15:01. Expiry is T + 24h, when the final evaluated
+minute has closed. Existing datasets must be relabeled and models retrained;
+this boundary correction can change historical labels and availability times.
 A same-minute tie resolves down. Missing required coverage leaves targets null.
 Allow 100 horizons plus one native bar of history before usable targets,
 plus sufficient training and evaluation data.

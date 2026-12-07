@@ -87,11 +87,11 @@ def _reference_target(raw, row):
         assert len(window) == min(25, int((sample-historical_start)/pd.Timedelta(hours=1)) + 1)
         ranges.append(np.log(window.high.max()) - np.log(window.low.min()))
     atr = sum(ranges)/len(ranges)
-    start, end = t-pd.Timedelta(minutes=1), t+pd.Timedelta(hours=24)-pd.Timedelta(minutes=1)
+    start, end = t, t+pd.Timedelta(hours=24)
     future = raw[(raw.index >= start) & (raw.index < end)]
     if not future.index.equals(pd.date_range(start, end, freq='min', inclusive='left')):
         return None
-    base = float(raw.loc[start, 'close'])
+    base = float(raw.loc[t-pd.Timedelta(minutes=1), 'close'])
     lower, upper = base*np.exp(-.25*atr), base*np.exp(.25*atr)
     for minute in future.itertuples():
         if minute.low <= lower:
