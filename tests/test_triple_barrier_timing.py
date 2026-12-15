@@ -82,3 +82,13 @@ def test_invalid_anchor_cannot_produce_a_target(target_case):
     raw.loc[raw.open_time == t-MINUTE, 'close'] = np.nan
     row = evaluate(target_case, raw)
     assert pd.isna(row.target_down)
+
+
+def test_sparse_anchor_uses_last_observed_closed_minute(target_case):
+    _, _, t, original = target_case
+    raw = original.copy()
+    raw.loc[raw.open_time == t-2*MINUTE, 'close'] = 100.2
+    raw = raw.loc[raw.open_time != t-MINUTE]
+    row = evaluate(target_case, raw)
+    assert row.tb_base == 100.2
+    assert row.target_neutral == 1
